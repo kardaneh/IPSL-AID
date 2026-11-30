@@ -13,8 +13,7 @@ emphasis on **reproducibility, comprehensive testing, and configurability**.
 
    **IPSL-AID is in active development.**
 
-   This framework is currently undergoing rapid development and has not yet
-   reached a stable release. Please be aware that:
+   This framework is currently undergoing rapid development. Please be aware that:
 
    * APIs and interfaces may change without notice
    * Feature names and module structures are subject to modification

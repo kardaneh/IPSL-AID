@@ -65,6 +65,12 @@ The procedure relies on three ingredients:
    it, so that the corresponding regional dataset and its constant
    variables can be retrieved later.
 
+.. figure:: ../../images/multiregional_domains.png
+   :width: 80%
+   :align: center
+
+   Example of randomly sampled spatial blocks used during multi-regional training
+
 Mathematically, a candidate center :math:`(i_{\text{lat}}, i_{\text{lon}})` is
 accepted if there exists a region :math:`r` with valid latitude bounds
 :math:`[i_{\text{lat}}^{\min,r}, i_{\text{lat}}^{\max,r}]` and valid

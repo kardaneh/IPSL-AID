@@ -23,8 +23,8 @@ TODAY=$(date +"%Y%m%d_%H%M%S")
 # 1. Machine Selection
 # ======================
 # Uncomment the machine you're using:
-#MACHINE="DALIA"        # on Dalia
-MACHINE="LEONARDO"    # on LEONARDO
+MACHINE="DALIA"        # on Dalia
+#MACHINE="LEONARDO"    # on LEONARDO
 #MACHINE="HAL"         # on HAL
 #MACHINE="AUSTRAL"     # on AUSTRAL
 
@@ -196,16 +196,14 @@ region_center=("-17" "50" "12" "-64")
 region_size=("840" "1200" "360" "480")   # Only for run_type="train_regional"
 coarse_resolution_deg=1.0   # Coarse resolution in degree used for down/up sampling "80" "128"
 
-coarse_input_shape=("143" "144")  # Coarse resolution used for down/up sampling "80" "128", "143" "144" for CMIP6
-
 overlap_ratio=0.0 # 0.02 during inference
 
 save_model=true
-save_checkpoint_name="diffusion_model"
-load_checkpoint_name="diffusion_model"
+save_checkpoint_name="sst_unet_model"
+load_checkpoint_name="sst_unet_model"
 save_per_samples=10000
 
-year_start=2015
+year_start=2000
 year_end=2019
 year_start_test=2020 #2020
 year_end_test=2020 #2020
@@ -213,22 +211,22 @@ year_end_test=2020 #2020
 batch_size=$BATCH_SIZE
 num_workers=$NUM_WORKERS
 
-num_epochs=10
+num_epochs=40
 learning_rate=0.0001
 
 time_normalization="cos_sin"
 
-varnames_list=("VAR_2T" "VAR_10U" "VAR_10V" "VAR_TP")
-constant_varnames_list=("z" "lsm")
+varnames_list=("VAR_ST")
+constant_varnames_list=("lsm")
 
-normalization_types=("VAR_2T=standard" "VAR_10U=standard" "VAR_10V=standard" "VAR_TP=log1p_standard")
-units_list=("K" "m/s" "m/s" "m/h")
+normalization_types=("VAR_2T=standard")
+units_list=("K")
 dynamic_covariates=()
 
-sbatch=12 #12 # 60 percent of the total blocks ot the domain
+sbatch=20 #12 # 60 percent of the total blocks ot the domain
 tbatch=1800
-batch_size_lat=145
-batch_size_lon=361
+batch_size_lat=120
+batch_size_lon=240
 
 epsilon=0.02
 beta=1.0
@@ -238,7 +236,7 @@ pretrained_path=""
 model_name=""
 
 dtype="fp32"
-arch="adm" # options are "ddpmpp", "ncsnpp", and "adm"
+arch="ncsnpp" # options are "ddpmpp", "ncsnpp", and "adm"
 
 embedding_type="positional"
 encoder_type="standard"
@@ -272,7 +270,7 @@ fi
 # Dropout is the same for all
 dropout=0.10
 
-precond="edm" # edm for edm (default model), unet for unet,
+precond="unet" # edm (default model), vp, ve, unet for unet,
 # for diffusion in_channels = numbers of variables, for unet in_channels = numbers of variables + constants
 
 model_constant_channels=${#constant_varnames_list[@]}
@@ -287,7 +285,7 @@ else  # for diffusion-based arch
 fi
 
 out_channels=${#varnames_list[@]} # number of variables
-inference_type="sampler" # "direct" for unet, "sampler" for diffusion
+inference_type="direct" # "direct" for unet, "sampler" for diffusion
 
 compute_crps=false
 
@@ -310,9 +308,9 @@ s_max=inf             # float                     (max sigma for stochasticity)
 s_noise=1.0           # float >= 0                (noise scale for stochasticity)
 
 # Sampler — Discretization / Schedule / Scaling
-discretization="edm"     # "vp" | "ve" | "iddpm" | "edm"
-schedule="linear"        # "vp" | "ve" | "linear"
-scaling="none"           # "vp" | "none"
+discretization="vp"     # "vp" | "ve" | "iddpm" | "edm"
+schedule="vp"           # "vp" | "ve" | "linear"
+scaling="vp"            # "vp" | "none"
 
 # Sampler — VP / IDDPM coefficients
 epsilon_s=1e-3        # float > 0                 (VP / IDDPM small-time offset)
@@ -346,8 +344,7 @@ base_parts+=("norm_${time_normalization}")
 base_parts+=("lat${batch_size_lat}")
 base_parts+=("lon${batch_size_lon}")
 base_parts+=("vars${#varnames_list[@]}")
-base_parts+=("${coarse_input_shape[0]}x${coarse_input_shape[1]}")
-#base_parts+=("coarse_reso${coarse_resolution_deg}")
+base_parts+=("coarse_reso${coarse_resolution_deg}")
 base_parts+=("dt${dtype}")
 base_parts+=("arch${arch}")
 base_parts+=("pre${precond}")
@@ -504,7 +501,6 @@ echo ""
 echo "=== Job Info ==="
 echo "Debug mode: $debug"
 echo "Apply filter: $apply_filter"
-echo "In shape: ${coarse_input_shape[@]}"
 echo "Coarse resolution: $coarse_resolution_deg degrees"
 echo "Inference type: $inference_type"
 echo "Node list: \${SLURM_NODELIST}"
@@ -546,8 +542,6 @@ ipsl-aid \\
     --in_channels "$in_channels" \\
     --out_channels "$out_channels" \\
     --apply_filter $apply_filter \\
-    --already_coarse $already_coarse \\
-    --in_shape ${coarse_input_shape[@]} \\
     --overlap_ratio "$overlap_ratio" \\
 EOF
 
@@ -642,7 +636,6 @@ chmod +x $sbatch_script
 echo "=== Setup Complete ==="
 echo "Debug mode: $debug"
 echo "Apply filter: $apply_filter"
-echo "In shape: ${coarse_input_shape[@]}"
 echo "Coarse resolution: $coarse_resolution_deg degrees"
 echo "Inference type: $inference_type"
 echo "Run type: $run_type"

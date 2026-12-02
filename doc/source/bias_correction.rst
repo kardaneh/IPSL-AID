@@ -260,8 +260,8 @@ Example:
 .. code-block:: bash
 
    python -m AID_BC.preprocess \
-     --era5_root /path/to/ERA5/data_6hourly_t2m \
-     --cmip6_root /path/to/CMIP6_historical/data_6hourly_tas \
+     --dataset_to_regrid_root /path/to/ERA5/data_6hourly_t2m \
+     --reference_grid_dataset_root /path/to/CMIP6_historical/data_6hourly_tas \
      --variable VAR_2T \
      --start_year 1980 \
      --end_year 2014 \
@@ -299,11 +299,11 @@ Example:
      --apply_start 2021 \
      --apply_end 2021 \
      --variables VAR_2T \
-     --era5_on_cmip6_root \
+     --era5_on_cmip_root \
        VAR_2T=/path/to/ERA5_on_CMIP6/data_6hourly_t2m \
-     --cmip6_train_root \
+     --cmip_train_root \
        VAR_2T=/path/to/CMIP6_historical/data_6hourly_tas \
-     --cmip6_apply_root \
+     --cmip_apply_root \
        VAR_2T=/path/to/CMIP6_future/data_6hourly_tas \
      --output_dir \
        VAR_2T=data/CMIP6_QM/data_6hourly_tas_corrected
@@ -325,17 +325,17 @@ Example:
      --apply_start 2021 \
      --apply_end 2021 \
      --variables VAR_2T VAR_10U VAR_10V VAR_TP \
-     --era5_on_cmip6_root \
+     --era5_on_cmip_root \
        VAR_2T=/path/to/ERA5_on_CMIP6/data_6hourly_t2m \
        VAR_10U=/path/to/ERA5_on_CMIP6/data_6hourly_u10 \
        VAR_10V=/path/to/ERA5_on_CMIP6/data_6hourly_v10 \
        VAR_TP=/path/to/ERA5_on_CMIP6/data_6hourly_tp_3hmean \
-     --cmip6_train_root \
+     --cmip_train_root \
        VAR_2T=/path/to/CMIP6_historical/data_6hourly_tas \
        VAR_10U=/path/to/CMIP6_historical/data_6hourly_uas \
        VAR_10V=/path/to/CMIP6_historical/data_6hourly_vas \
        VAR_TP=/path/to/CMIP6_historical/data_6hourly_pr \
-     --cmip6_apply_root \
+     --cmip_apply_root \
        VAR_2T=/path/to/CMIP6_future/data_6hourly_tas \
        VAR_10U=/path/to/CMIP6_future/data_6hourly_uas \
        VAR_10V=/path/to/CMIP6_future/data_6hourly_vas \

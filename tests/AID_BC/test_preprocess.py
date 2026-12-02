@@ -115,7 +115,7 @@ def create_yearly_dummy_era5_netcdf(
     return path, dataset
 
 
-def create_yearly_dummy_cmip6_netcdf(
+def create_yearly_dummy_cmip_netcdf(
     root_dir,
     year,
     variable_name="VAR_2T",
@@ -123,7 +123,7 @@ def create_yearly_dummy_cmip6_netcdf(
     use_lat_lon=True,
 ):
     """
-    Create a yearly dummy CMIP6 NetCDF file.
+    Create a yearly dummy CMIP NetCDF file.
 
     Parameters
     ----------
@@ -132,7 +132,7 @@ def create_yearly_dummy_cmip6_netcdf(
     year : int
         Year used in the output filename and time coordinate.
     variable_name : str, default="VAR_2T"
-        Name of the CMIP6 variable.
+        Name of the CMIP variable.
     n_time : int, default=4
         Number of six-hourly time steps.
     use_lat_lon : bool, default=True
@@ -201,25 +201,25 @@ def create_yearly_dummy_cmip6_netcdf(
 
 
 class TestPreprocess(unittest.TestCase):
-    """Unit tests for the ERA5-on-CMIP6 preprocessing module."""
+    """Unit tests for the ERA5-on-CMIP preprocessing module."""
 
     def setUp(self):
         """Create temporary directories and a test logger."""
         self.temp_dir = tempfile.mkdtemp()
 
-        self.era5_root = os.path.join(
+        self.dataset_to_regrid_root = os.path.join(
             self.temp_dir,
-            "era5",
+            "dataset_to_regrid",
         )
 
-        self.cmip6_root = os.path.join(
+        self.reference_grid_dataset_root = os.path.join(
             self.temp_dir,
-            "cmip6",
+            "reference_grid_dataset",
         )
 
         self.output_dir = os.path.join(
             self.temp_dir,
-            "era5_on_cmip6",
+            "regridded_dataset",
         )
 
         self.variable_name = "VAR_2T"
@@ -242,14 +242,14 @@ class TestPreprocess(unittest.TestCase):
         self.logger.info("Testing yearly NetCDF path construction")
 
         path = build_path(
-            self.era5_root,
+            self.dataset_to_regrid_root,
             2020,
         )
 
         self.assertEqual(
             path,
             os.path.join(
-                self.era5_root,
+                self.dataset_to_regrid_root,
                 "samples_2020.nc",
             ),
         )
@@ -260,26 +260,26 @@ class TestPreprocess(unittest.TestCase):
     # process_year tests
     # ------------------------------------------------------------------------
 
-    def test_process_year_writes_era5_on_cmip6_file(self):
+    def test_process_year_writes_era5_on_cmip_file(self):
         """
-        Test preprocessing and writing one ERA5-on-CMIP6 yearly file.
+        Test preprocessing and writing one ERA5-on-CMIP yearly file.
         """
         self.logger.info(
-            "Testing preprocessing and writing of one ERA5-on-CMIP6 yearly file"
+            "Testing preprocessing and writing of one ERA5-on-CMIP yearly file"
         )
 
         year = 2020
 
         _, era5_dataset = create_yearly_dummy_era5_netcdf(
-            root_dir=self.era5_root,
+            root_dir=self.dataset_to_regrid_root,
             year=year,
             variable_name=self.variable_name,
             n_time=4,
             latitude_descending=True,
         )
 
-        _, cmip6_dataset = create_yearly_dummy_cmip6_netcdf(
-            root_dir=self.cmip6_root,
+        _, cmip_dataset = create_yearly_dummy_cmip_netcdf(
+            root_dir=self.reference_grid_dataset_root,
             year=year,
             variable_name=self.variable_name,
             n_time=4,
@@ -288,8 +288,8 @@ class TestPreprocess(unittest.TestCase):
 
         latitude_descending = process_year(
             year=year,
-            era5_root=self.era5_root,
-            cmip6_root=self.cmip6_root,
+            dataset_to_regrid_root=self.dataset_to_regrid_root,
+            reference_grid_dataset_root=self.reference_grid_dataset_root,
             variable_name=self.variable_name,
             output_dir=self.output_dir,
             logger=self.logger,
@@ -325,23 +325,23 @@ class TestPreprocess(unittest.TestCase):
                 ),
             )
 
-            # Time comes from ERA5, while the spatial shape comes from CMIP6.
+            # Time comes from ERA5, while the spatial shape comes from CMIP.
             self.assertEqual(
                 output.sizes["time"],
                 era5_dataset.sizes["time"],
             )
             self.assertEqual(
                 output.sizes["latitude"],
-                cmip6_dataset.sizes["lat"],
+                cmip_dataset.sizes["lat"],
             )
             self.assertEqual(
                 output.sizes["longitude"],
-                cmip6_dataset.sizes["lon"],
+                cmip_dataset.sizes["lon"],
             )
 
-            # The CMIP6 grid is reordered to match the original ERA5
+            # The CMIP grid is reordered to match the original ERA5
             # north-to-south latitude convention.
-            expected_latitude = np.sort(cmip6_dataset["lat"].values)[::-1]
+            expected_latitude = np.sort(cmip_dataset["lat"].values)[::-1]
 
             np.testing.assert_allclose(
                 output["latitude"].values,
@@ -350,7 +350,7 @@ class TestPreprocess(unittest.TestCase):
 
             np.testing.assert_allclose(
                 output["longitude"].values,
-                np.sort(cmip6_dataset["lon"].values % 360.0),
+                np.sort(cmip_dataset["lon"].values % 360.0),
             )
 
             np.testing.assert_array_equal(
@@ -358,7 +358,7 @@ class TestPreprocess(unittest.TestCase):
                 era5_dataset["time"].values,
             )
 
-        self.logger.info("✅ ERA5-on-CMIP6 yearly preprocessing test passed")
+        self.logger.info("✅ ERA5-on-CMIP yearly preprocessing test passed")
 
     def test_process_year_returns_false_for_ascending_era5_latitude(self):
         """Test detection of ascending ERA5 latitude coordinates."""
@@ -367,22 +367,22 @@ class TestPreprocess(unittest.TestCase):
         year = 2020
 
         create_yearly_dummy_era5_netcdf(
-            root_dir=self.era5_root,
+            root_dir=self.dataset_to_regrid_root,
             year=year,
             variable_name=self.variable_name,
             latitude_descending=False,
         )
 
-        create_yearly_dummy_cmip6_netcdf(
-            root_dir=self.cmip6_root,
+        create_yearly_dummy_cmip_netcdf(
+            root_dir=self.reference_grid_dataset_root,
             year=year,
             variable_name=self.variable_name,
         )
 
         latitude_descending = process_year(
             year=year,
-            era5_root=self.era5_root,
-            cmip6_root=self.cmip6_root,
+            dataset_to_regrid_root=self.dataset_to_regrid_root,
+            reference_grid_dataset_root=self.reference_grid_dataset_root,
             variable_name=self.variable_name,
             output_dir=self.output_dir,
             logger=self.logger,
@@ -403,24 +403,24 @@ class TestPreprocess(unittest.TestCase):
         year = 2020
 
         create_yearly_dummy_era5_netcdf(
-            root_dir=self.era5_root,
+            root_dir=self.dataset_to_regrid_root,
             year=year,
             variable_name=self.variable_name,
             latitude_descending=True,
         )
 
-        create_yearly_dummy_cmip6_netcdf(
-            root_dir=self.cmip6_root,
+        create_yearly_dummy_cmip_netcdf(
+            root_dir=self.reference_grid_dataset_root,
             year=year,
             variable_name=self.variable_name,
         )
 
         test_args = [
             "preprocess.py",
-            "--era5_root",
-            self.era5_root,
-            "--cmip6_root",
-            self.cmip6_root,
+            "--dataset_to_regrid_root",
+            self.dataset_to_regrid_root,
+            "--reference_grid_dataset_root",
+            self.reference_grid_dataset_root,
             "--variable",
             self.variable_name,
             "--start_year",
@@ -462,12 +462,12 @@ class TestPreprocess(unittest.TestCase):
         )
         self.assertTrue(metadata["latitude_descending"])
         self.assertEqual(
-            metadata["source_era5_root"],
-            self.era5_root,
+            metadata["dataset_to_regrid_root"],
+            self.dataset_to_regrid_root,
         )
         self.assertEqual(
-            metadata["source_cmip6_root"],
-            self.cmip6_root,
+            metadata["reference_grid_dataset_root"],
+            self.reference_grid_dataset_root,
         )
         self.assertEqual(
             metadata["start_year"],
@@ -490,24 +490,24 @@ class TestPreprocess(unittest.TestCase):
 
         for year in years:
             create_yearly_dummy_era5_netcdf(
-                root_dir=self.era5_root,
+                root_dir=self.dataset_to_regrid_root,
                 year=year,
                 variable_name=self.variable_name,
                 latitude_descending=True,
             )
 
-            create_yearly_dummy_cmip6_netcdf(
-                root_dir=self.cmip6_root,
+            create_yearly_dummy_cmip_netcdf(
+                root_dir=self.reference_grid_dataset_root,
                 year=year,
                 variable_name=self.variable_name,
             )
 
         test_args = [
             "preprocess.py",
-            "--era5_root",
-            self.era5_root,
-            "--cmip6_root",
-            self.cmip6_root,
+            "--dataset_to_regrid_root",
+            self.dataset_to_regrid_root,
+            "--reference_grid_dataset_root",
+            self.reference_grid_dataset_root,
             "--variable",
             self.variable_name,
             "--start_year",
@@ -574,10 +574,10 @@ class TestPreprocess(unittest.TestCase):
 
         test_args = [
             "preprocess.py",
-            "--era5_root",
-            self.era5_root,
-            "--cmip6_root",
-            self.cmip6_root,
+            "--dataset_to_regrid_root",
+            self.dataset_to_regrid_root,
+            "--reference_grid_dataset_root",
+            self.reference_grid_dataset_root,
             "--variable",
             self.variable_name,
             "--start_year",
@@ -599,7 +599,7 @@ class TestPreprocess(unittest.TestCase):
             ):
                 with self.assertRaisesRegex(
                     ValueError,
-                    "latitude ordering changed",
+                    "Latitude ordering of the dataset to regrid changed",
                 ):
                     main()
 

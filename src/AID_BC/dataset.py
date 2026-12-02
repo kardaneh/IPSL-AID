@@ -47,83 +47,83 @@ def resize_with_torchvision(da, target_shape):
 
 class ClimateDataset:
     """
-    Climate dataset preprocessing for native CMIP6-grid bias correction.
+    Climate dataset preprocessing for native CMIP-grid bias correction.
 
     This class:
-    - loads ERA5 and CMIP6 datasets,
+    - loads ERA5 and CMIP datasets,
     - renames coordinates to a common ERA5-style convention,
     - normalizes longitudes to [0, 360),
     - sorts latitudes consistently,
-    - interpolates ERA5 onto the native CMIP6 grid when ERA5 is provided,
-    - keeps CMIP6 on its native grid.
+    - interpolates ERA5 onto the native CMIP grid when ERA5 is provided,
+    - keeps CMIP on its native grid.
 
     The class supports two modes:
 
-    1. ERA5 and CMIP6 mode
+    1. ERA5 and CMIP mode
        Used for training or evaluation. ERA5 is interpolated onto the
-       native CMIP6 grid and returned together with CMIP6.
+       native CMIP grid and returned together with CMIP.
 
-    2. CMIP6-only mode
+    2. CMIP-only mode
        Used for application periods where ERA5 is not available or not
-       required. CMIP6 is standardized and returned on its native grid.
+       required. CMIP is standardized and returned on its native grid.
 
     Attributes
     ----------
     era5_data : xarray.DataArray or None
-        ERA5 variable interpolated onto the native CMIP6 grid.
+        ERA5 variable interpolated onto the native CMIP grid.
 
-    cmip6_data : xarray.DataArray or None
-        CMIP6 variable on its native grid.
+    cmip_data : xarray.DataArray or None
+        CMIP variable on its native grid.
     """
 
-    def __init__(self, cmip6_path, variable_name, era5_path=None, logger=None):
+    def __init__(self, cmip_path, variable_name, era5_path=None, logger=None):
         """
         Initialize the climate dataset handler.
 
         Parameters
         ----------
-        cmip6_path : str
-            Path to the CMIP6 NetCDF file.
+        cmip_path : str
+            Path to the CMIP NetCDF file.
 
         variable_name : str
             Name of the climate variable to process.
 
         era5_path : str, optional
-            Path to the ERA5 NetCDF file. If None, only CMIP6 is prepared.
+            Path to the ERA5 NetCDF file. If None, only CMIP is prepared.
 
         logger : Logger, optional
             Custom logger instance.
         """
         self.era5_path = era5_path
-        self.cmip6_path = cmip6_path
+        self.cmip_path = cmip_path
         self.variable_name = variable_name
         self.logger = logger
 
         self.era5 = None
-        self.cmip6 = None
+        self.cmip = None
 
         self.era5_data = None
-        self.cmip6_data = None
+        self.cmip_data = None
 
         self.era5_lat_descending = None
 
-    def load_cmip6(self):
+    def load_cmip(self):
         """
-        Load the CMIP6 dataset and check that the target variable exists.
+        Load the CMIP dataset and check that the target variable exists.
 
         Raises
         ------
         ValueError
-            If the requested variable is not found in the CMIP6 dataset.
+            If the requested variable is not found in the CMIP dataset.
         """
         if self.logger:
-            self.logger.info(f"Loading CMIP6 dataset:\n{self.cmip6_path}")
+            self.logger.info(f"Loading CMIP dataset:\n{self.cmip_path}")
 
-        self.cmip6 = xr.open_dataset(self.cmip6_path)
+        self.cmip = xr.open_dataset(self.cmip_path)
 
-        if self.variable_name not in self.cmip6:
+        if self.variable_name not in self.cmip:
             raise ValueError(
-                f"Variable '{self.variable_name}' not found in CMIP6 dataset"
+                f"Variable '{self.variable_name}' not found in CMIP dataset"
             )
 
     def load_era5(self):
@@ -295,16 +295,16 @@ class ClimateDataset:
         """
         Run the dataset preparation pipeline.
 
-        If ERA5 is available, ERA5 is interpolated onto the native CMIP6 grid.
+        If ERA5 is available, ERA5 is interpolated onto the native CMIP grid.
         This mode is used for training and evaluation.
 
-        If ERA5 is not available, only CMIP6 is prepared. This mode is used
-        for application periods, including future CMIP6 simulations.
+        If ERA5 is not available, only CMIP is prepared. This mode is used
+        for application periods, including future CMIP simulations.
 
         Parameters
         ----------
         latitude_descending : bool or None
-            Latitude direction to use when preparing CMIP6 without ERA5.
+            Latitude direction to use when preparing CMIP without ERA5.
             Required when era5_path is None.
 
             If ERA5 is provided, this argument is ignored because the original
@@ -316,34 +316,34 @@ class ClimateDataset:
         tuple or xarray.DataArray
             If ERA5 is provided, returns:
 
-            era5_on_cmip6 : xarray.DataArray
-                ERA5 variable interpolated onto the native CMIP6 grid.
+            era5_on_cmip : xarray.DataArray
+                ERA5 variable interpolated onto the native CMIP grid.
 
-            cmip6_native : xarray.DataArray
-                CMIP6 variable on its native grid.
+            cmip_native : xarray.DataArray
+                CMIP variable on its native grid.
 
             era5_lat_descending : bool
                 Whether the original ERA5 latitude coordinate is descending.
 
             If ERA5 is not provided, returns:
 
-            cmip6_native : xarray.DataArray
-                CMIP6 variable on its native grid.
+            cmip_native : xarray.DataArray
+                CMIP variable on its native grid.
 
         Raises
         ------
         ValueError
-            If latitude_descending is not provided in CMIP6-only mode.
+            If latitude_descending is not provided in CMIP-only mode.
         """
 
-        # Case 1: ERA5 + CMIP6
+        # Case 1: ERA5 + CMIP
         # This is used for training and for evaluation against ERA5
         if self.era5_path is not None:
             self.load_era5()
-            self.load_cmip6()
+            self.load_cmip()
 
             self.era5 = self.rename_coordinates(self.era5)
-            # self.cmip6 = self.rename_coordinates(self.cmip6)
+            # self.cmip = self.rename_coordinates(self.cmip)
 
             self.era5_lat_descending = self.is_latitude_descending(self.era5)
 
@@ -353,21 +353,21 @@ class ClimateDataset:
                 latitude_descending=False,
             )
 
-            cmip6_interp_grid = self.standardize_coordinates(
-                self.cmip6,
+            cmip_interp_grid = self.standardize_coordinates(
+                self.cmip,
                 latitude_descending=False,
             )
 
             if self.logger:
                 self.logger.info(
-                    "Resizing ERA5 onto CMIP6 native shape using torchvision "
+                    "Resizing ERA5 onto CMIP native shape using torchvision "
                     "(matching coarse_down_up resizing used during model training)"
                 )
 
-            cmip6_var = cmip6_interp_grid[self.variable_name]
+            cmip_var = cmip_interp_grid[self.variable_name]
             target_shape = (
-                cmip6_var.sizes["latitude"],
-                cmip6_var.sizes["longitude"],
+                cmip_var.sizes["latitude"],
+                cmip_var.sizes["longitude"],
             )
 
             era5_lat_range = (
@@ -378,21 +378,21 @@ class ClimateDataset:
                 era5_interp_grid["longitude"].min().item(),
                 era5_interp_grid["longitude"].max().item(),
             )
-            cmip6_lat_range = (
-                cmip6_var["latitude"].min().item(),
-                cmip6_var["latitude"].max().item(),
+            cmip_lat_range = (
+                cmip_var["latitude"].min().item(),
+                cmip_var["latitude"].max().item(),
             )
-            cmip6_lon_range = (
-                cmip6_var["longitude"].min().item(),
-                cmip6_var["longitude"].max().item(),
+            cmip_lon_range = (
+                cmip_var["longitude"].min().item(),
+                cmip_var["longitude"].max().item(),
             )
 
             if self.logger:
                 self.logger.info(
-                    f"ERA5 lat range: {era5_lat_range}, CMIP6 lat range: {cmip6_lat_range}"
+                    f"ERA5 lat range: {era5_lat_range}, CMIP lat range: {cmip_lat_range}"
                 )
                 self.logger.info(
-                    f"ERA5 lon range: {era5_lon_range}, CMIP6 lon range: {cmip6_lon_range}"
+                    f"ERA5 lon range: {era5_lon_range}, CMIP lon range: {cmip_lon_range}"
                 )
 
             era5_resized_values = resize_with_torchvision(
@@ -400,85 +400,85 @@ class ClimateDataset:
                 target_shape=target_shape,
             )
 
-            era5_on_cmip6 = xr.DataArray(
+            era5_on_cmip = xr.DataArray(
                 era5_resized_values,
                 dims=("time", "latitude", "longitude"),
                 coords={
                     "time": era5_interp_grid["time"],
-                    "latitude": cmip6_var["latitude"],
-                    "longitude": cmip6_var["longitude"],
+                    "latitude": cmip_var["latitude"],
+                    "longitude": cmip_var["longitude"],
                 },
                 name=self.variable_name,
             )
 
-            # CMIP6 stays on its native grid
-            cmip6_native = cmip6_interp_grid[self.variable_name]
+            # CMIP stays on its native grid
+            cmip_native = cmip_interp_grid[self.variable_name]
 
             # Reorder both arrays to match the original ERA5 latitude
             # convention used throughout the pipeline
-            era5_on_cmip6 = self.sort_latitude(
-                era5_on_cmip6,
+            era5_on_cmip = self.sort_latitude(
+                era5_on_cmip,
                 descending=self.era5_lat_descending,
             )
 
-            cmip6_native = self.sort_latitude(
-                cmip6_native,
+            cmip_native = self.sort_latitude(
+                cmip_native,
                 descending=self.era5_lat_descending,
             )
 
-            era5_on_cmip6 = era5_on_cmip6.transpose(
+            era5_on_cmip = era5_on_cmip.transpose(
                 "time",
                 "latitude",
                 "longitude",
             )
 
-            cmip6_native = cmip6_native.transpose(
+            cmip_native = cmip_native.transpose(
                 "time",
                 "latitude",
                 "longitude",
             )
 
-            self.era5_data = era5_on_cmip6
-            self.cmip6_data = cmip6_native
+            self.era5_data = era5_on_cmip
+            self.cmip_data = cmip_native
 
             if self.logger:
                 self.logger.success(
-                    f"Prepared ERA5/CMIP6 pair on native CMIP6 grid: "
-                    f"{self.cmip6_data.shape}"
+                    f"Prepared ERA5/CMIP pair on native CMIP grid: "
+                    f"{self.cmip_data.shape}"
                 )
 
-            return self.era5_data, self.cmip6_data, self.era5_lat_descending
+            return self.era5_data, self.cmip_data, self.era5_lat_descending
 
-        # Case 2: CMIP6 only
+        # Case 2: CMIP only
         # This is used for the application period where ERA5 is not required
         if latitude_descending is None:
             raise ValueError(
-                "latitude_descending is required when preparing CMIP6 without ERA5."
+                "latitude_descending is required when preparing CMIP without ERA5."
             )
 
-        self.load_cmip6()
+        self.load_cmip()
 
-        # Standardize CMIP6 using the latitude convention detected from ERA5
+        # Standardize CMIP using the latitude convention detected from ERA5
         # during the training period
-        self.cmip6 = self.standardize_coordinates(
-            self.cmip6,
+        self.cmip = self.standardize_coordinates(
+            self.cmip,
             latitude_descending=latitude_descending,
         )
 
-        cmip6_native = self.cmip6[self.variable_name].transpose(
+        cmip_native = self.cmip[self.variable_name].transpose(
             "time",
             "latitude",
             "longitude",
         )
 
-        self.cmip6_data = cmip6_native
+        self.cmip_data = cmip_native
 
         if self.logger:
             self.logger.success(
-                f"Prepared CMIP6-only data on native grid: " f"{self.cmip6_data.shape}"
+                f"Prepared CMIP-only data on native grid: " f"{self.cmip_data.shape}"
             )
 
-        return self.cmip6_data
+        return self.cmip_data
 
     def close(self):
         """
@@ -491,5 +491,5 @@ class ClimateDataset:
         if self.era5 is not None:
             self.era5.close()
 
-        if self.cmip6 is not None:
-            self.cmip6.close()
+        if self.cmip is not None:
+            self.cmip.close()

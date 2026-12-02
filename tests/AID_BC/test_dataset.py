@@ -120,14 +120,14 @@ def create_dummy_era5_netcdf(
     return path, dataset
 
 
-def create_dummy_cmip6_netcdf(
+def create_dummy_cmip_netcdf(
     temp_dir,
     variable_name="VAR_2T",
     use_lat_lon=True,
     constant_value=None,
 ):
     """
-    Create a dummy CMIP6 NetCDF file.
+    Create a dummy CMIP NetCDF file.
 
     Parameters
     ----------
@@ -199,7 +199,7 @@ def create_dummy_cmip6_netcdf(
 
     path = os.path.join(
         temp_dir,
-        "cmip6.nc",
+        "cmip.nc",
     )
     dataset.to_netcdf(path)
 
@@ -318,9 +318,9 @@ class TestClimateDataset(unittest.TestCase):
         )
 
         (
-            self.cmip6_path,
-            self.cmip6_dataset,
-        ) = create_dummy_cmip6_netcdf(
+            self.cmip_path,
+            self.cmip_dataset,
+        ) = create_dummy_cmip_netcdf(
             self.temp_dir,
             variable_name=self.variable_name,
             use_lat_lon=True,
@@ -335,7 +335,7 @@ class TestClimateDataset(unittest.TestCase):
         self.logger.info("Testing ClimateDataset initialization")
 
         dataset = ClimateDataset(
-            cmip6_path=self.cmip6_path,
+            cmip_path=self.cmip_path,
             variable_name=self.variable_name,
             era5_path=self.era5_path,
             logger=self.logger,
@@ -346,33 +346,33 @@ class TestClimateDataset(unittest.TestCase):
             self.era5_path,
         )
         self.assertEqual(
-            dataset.cmip6_path,
-            self.cmip6_path,
+            dataset.cmip_path,
+            self.cmip_path,
         )
         self.assertEqual(
             dataset.variable_name,
             self.variable_name,
         )
         self.assertIsNone(dataset.era5)
-        self.assertIsNone(dataset.cmip6)
+        self.assertIsNone(dataset.cmip)
         self.assertIsNone(dataset.era5_data)
-        self.assertIsNone(dataset.cmip6_data)
+        self.assertIsNone(dataset.cmip_data)
         self.assertIsNone(dataset.era5_lat_descending)
 
         self.logger.info("✅ ClimateDataset initialization test passed")
 
-    def test_load_era5_and_cmip6(self):
+    def test_load_era5_and_cmip(self):
         """Test the two current loading methods."""
-        self.logger.info("Testing ERA5 and CMIP6 dataset loading")
+        self.logger.info("Testing ERA5 and CMIP dataset loading")
 
         dataset = ClimateDataset(
-            cmip6_path=self.cmip6_path,
+            cmip_path=self.cmip_path,
             variable_name=self.variable_name,
             era5_path=self.era5_path,
         )
 
         dataset.load_era5()
-        dataset.load_cmip6()
+        dataset.load_cmip()
 
         self.assertIn(
             self.variable_name,
@@ -380,12 +380,12 @@ class TestClimateDataset(unittest.TestCase):
         )
         self.assertIn(
             self.variable_name,
-            dataset.cmip6,
+            dataset.cmip,
         )
 
         dataset.close()
 
-        self.logger.info("✅ ERA5 and CMIP6 dataset loading test passed")
+        self.logger.info("✅ ERA5 and CMIP dataset loading test passed")
 
     # ------------------------------------------------------------------------
     # Coordinate helper tests
@@ -393,9 +393,9 @@ class TestClimateDataset(unittest.TestCase):
 
     def test_rename_coordinates(self):
         """Test renaming from lat/lon to latitude/longitude."""
-        self.logger.info("Testing CMIP6 coordinate renaming")
+        self.logger.info("Testing CMIP coordinate renaming")
 
-        renamed = ClimateDataset.rename_coordinates(self.cmip6_dataset)
+        renamed = ClimateDataset.rename_coordinates(self.cmip_dataset)
 
         self.assertIn(
             "latitude",
@@ -414,7 +414,7 @@ class TestClimateDataset(unittest.TestCase):
             renamed.coords,
         )
 
-        self.logger.info("✅ CMIP6 coordinate renaming test passed")
+        self.logger.info("✅ CMIP coordinate renaming test passed")
 
     def test_normalize_longitudes_sorts_and_removes_duplicates(self):
         """Test longitude normalization and duplicate removal."""
@@ -472,7 +472,7 @@ class TestClimateDataset(unittest.TestCase):
         self.logger.info("Testing coordinate standardization")
 
         standardized = ClimateDataset.standardize_coordinates(
-            self.cmip6_dataset,
+            self.cmip_dataset,
             latitude_descending=True,
         )
 
@@ -498,26 +498,26 @@ class TestClimateDataset(unittest.TestCase):
     # ------------------------------------------------------------------------
 
     def test_prepare_dataset_with_era5(self):
-        """Test ERA5 resizing onto the native CMIP6 grid."""
-        self.logger.info("Testing ERA5 preparation on the native CMIP6 grid")
+        """Test ERA5 resizing onto the native CMIP grid."""
+        self.logger.info("Testing ERA5 preparation on the native CMIP grid")
 
         dataset = ClimateDataset(
-            cmip6_path=self.cmip6_path,
+            cmip_path=self.cmip_path,
             variable_name=self.variable_name,
             era5_path=self.era5_path,
             logger=self.logger,
         )
 
         (
-            era5_on_cmip6,
-            cmip6_native,
+            era5_on_cmip,
+            cmip_native,
             latitude_descending,
         ) = dataset.prepare_dataset()
 
         self.assertTrue(latitude_descending)
 
         self.assertEqual(
-            era5_on_cmip6.dims,
+            era5_on_cmip.dims,
             (
                 "time",
                 "latitude",
@@ -525,7 +525,7 @@ class TestClimateDataset(unittest.TestCase):
             ),
         )
         self.assertEqual(
-            cmip6_native.dims,
+            cmip_native.dims,
             (
                 "time",
                 "latitude",
@@ -533,57 +533,57 @@ class TestClimateDataset(unittest.TestCase):
             ),
         )
 
-        # Both arrays must use the native CMIP6 spatial grid.
+        # Both arrays must use the native CMIP spatial grid.
         self.assertEqual(
-            era5_on_cmip6.shape,
-            cmip6_native.shape,
+            era5_on_cmip.shape,
+            cmip_native.shape,
         )
         self.assertEqual(
-            era5_on_cmip6.sizes["latitude"],
-            self.cmip6_dataset.sizes["lat"],
+            era5_on_cmip.sizes["latitude"],
+            self.cmip_dataset.sizes["lat"],
         )
         self.assertEqual(
-            era5_on_cmip6.sizes["longitude"],
-            self.cmip6_dataset.sizes["lon"],
+            era5_on_cmip.sizes["longitude"],
+            self.cmip_dataset.sizes["lon"],
         )
 
         np.testing.assert_allclose(
-            era5_on_cmip6["latitude"].values,
-            cmip6_native["latitude"].values,
+            era5_on_cmip["latitude"].values,
+            cmip_native["latitude"].values,
         )
         np.testing.assert_allclose(
-            era5_on_cmip6["longitude"].values,
-            cmip6_native["longitude"].values,
+            era5_on_cmip["longitude"].values,
+            cmip_native["longitude"].values,
         )
         np.testing.assert_array_equal(
-            era5_on_cmip6["time"].values,
+            era5_on_cmip["time"].values,
             self.era5_dataset["time"].values,
         )
 
         self.assertGreater(
-            era5_on_cmip6["latitude"].values[0],
-            era5_on_cmip6["latitude"].values[-1],
+            era5_on_cmip["latitude"].values[0],
+            era5_on_cmip["latitude"].values[-1],
         )
 
         self.assertIs(
             dataset.era5_data,
-            era5_on_cmip6,
+            era5_on_cmip,
         )
         self.assertIs(
-            dataset.cmip6_data,
-            cmip6_native,
+            dataset.cmip_data,
+            cmip_native,
         )
 
         dataset.close()
 
-        self.logger.info("✅ ERA5 preparation on the native CMIP6 grid test passed")
+        self.logger.info("✅ ERA5 preparation on the native CMIP grid test passed")
 
     def test_prepare_dataset_without_era5_requires_orientation(self):
-        """Test that CMIP6-only mode requires latitude orientation."""
-        self.logger.info("Testing CMIP6-only preparation without latitude orientation")
+        """Test that CMIP-only mode requires latitude orientation."""
+        self.logger.info("Testing CMIP-only preparation without latitude orientation")
 
         dataset = ClimateDataset(
-            cmip6_path=self.cmip6_path,
+            cmip_path=self.cmip_path,
             variable_name=self.variable_name,
         )
 
@@ -594,31 +594,31 @@ class TestClimateDataset(unittest.TestCase):
             dataset.prepare_dataset()
 
         self.logger.info(
-            "✅ CMIP6-only preparation without latitude orientation rejection test passed"
+            "✅ CMIP-only preparation without latitude orientation rejection test passed"
         )
 
     def test_prepare_dataset_without_logger(self):
-        """Test the full ERA5-CMIP6 mode without a logger."""
-        self.logger.info("Testing ERA5-CMIP6 preparation without a dataset logger")
+        """Test the full ERA5-CMIP mode without a logger."""
+        self.logger.info("Testing ERA5-CMIP preparation without a dataset logger")
 
         dataset = ClimateDataset(
-            cmip6_path=self.cmip6_path,
+            cmip_path=self.cmip_path,
             variable_name=self.variable_name,
             era5_path=self.era5_path,
             logger=None,
         )
 
-        era5_on_cmip6, cmip6_native, _ = dataset.prepare_dataset()
+        era5_on_cmip, cmip_native, _ = dataset.prepare_dataset()
 
         self.assertEqual(
-            era5_on_cmip6.shape,
-            cmip6_native.shape,
+            era5_on_cmip.shape,
+            cmip_native.shape,
         )
 
         dataset.close()
 
         self.logger.info(
-            "✅ ERA5-CMIP6 preparation without a dataset logger test passed"
+            "✅ ERA5-CMIP preparation without a dataset logger test passed"
         )
 
     # ------------------------------------------------------------------------
@@ -630,7 +630,7 @@ class TestClimateDataset(unittest.TestCase):
 
         # Close the datasets returned by helper functions before deleting files.
         self.era5_dataset.close()
-        self.cmip6_dataset.close()
+        self.cmip_dataset.close()
         shutil.rmtree(self.temp_dir)
 
         if self.logger:

@@ -7,23 +7,24 @@
 # http://creativecommons.org/licenses/by-nc-sa/4.0/
 
 """
-Precompute ERA5 resized onto the native CMIP6 grid, once, and store it
-as yearly NetCDF files.
+Precompute a dataset regridded onto the native grid of a reference
+dataset, once, and store it as yearly NetCDF files.
 
-Run this once per (era5_root, cmip6_root, variable) combination, then
-point main.py at the output directory with --era5_on_cmip6_root.
+Run this once per (dataset_to_regrid_root, reference_grid_dataset_root,
+variable) combination, then point main.py at the output directory
+with --regridded_dataset_root.
 
 Example
---------
+-------
 Run the preprocessing for 2m air temperature:
 
 python preprocess.py \
-    --era5_root /data/kkingston/data/CMIP6/ERA5/data_6hourly_t2m \
-    --cmip6_root /data/kkingston/data/CMIP6/CMIP6_historical/data_6hourly_tas \
+    --dataset_to_regrid_root /data/kkingston/data/ERA5/data_6hourly_t2m \
+    --reference_grid_dataset_root /data/kkingston/data/CMIP6/CMIP6_historical/data_6hourly_tas \
     --variable VAR_2T \
     --start_year 1980 \
     --end_year 2014 \
-    --output_dir /data/kkingston/data/CMIP6/ERA5_on_CMIP6/data_6hourly_t2m
+    --output_dir /data/kkingston/data/ERA5_on_IPSL_CMIP_grid/data_6hourly_t2m
 """
 
 import argparse
@@ -48,25 +49,26 @@ def parse_args():
 
     parser = argparse.ArgumentParser(
         description=(
-            "Precompute ERA5 resized onto the native CMIP6 grid, once, "
-            "for reuse across bias-correction runs."
+            "Precompute a dataset regridded onto the native grid "
+            "of a reference dataset, once, for reuse across "
+            "bias-correction runs."
         )
     )
 
     parser.add_argument(
-        "--era5_root",
+        "--dataset_to_regrid_root",
         type=str,
         required=True,
-        help="Directory containing raw ERA5 yearly NetCDF files.",
+        help=("Directory containing yearly NetCDF files of the " "dataset to regrid."),
     )
 
     parser.add_argument(
-        "--cmip6_root",
+        "--reference_grid_dataset_root",
         type=str,
         required=True,
         help=(
-            "Directory containing CMIP6 files that define the target "
-            "native grid (typically the historical training root)."
+            "Directory containing yearly NetCDF files of the "
+            "dataset that defines the reference spatial grid."
         ),
     )
 
@@ -123,69 +125,79 @@ def build_path(root, year):
 
 def process_year(
     year,
-    era5_root,
-    cmip6_root,
+    dataset_to_regrid_root,
+    reference_grid_dataset_root,
     variable_name,
     output_dir,
     logger,
 ):
     """
-    Resize one year of ERA5 data onto the native CMIP6 grid and save it.
+    Regrid one year of data onto the reference spatial grid and save it.
 
-    The function loads one ERA5 file and one CMIP6 file, prepares the two
-    datasets with AID_BC.dataset.ClimateDataset, resizes ERA5 onto
-    the CMIP6 grid, and writes the resulting ERA5 field as a yearly NetCDF
-    file.
+    The function loads one file from the dataset to regrid and one file
+    from the reference grid dataset, prepares the two datasets with
+    AID_BC.dataset.ClimateDataset, regrids the former onto the native
+    grid of the latter, and writes the resulting field as a yearly
+    NetCDF file.
 
     Parameters
     ----------
     year : int
         Year to preprocess.
-    era5_root : str or pathlib.Path
-        Directory containing raw ERA5 yearly files named
-        ``samples_<year>.nc``.
-    cmip6_root : str or pathlib.Path
-        Directory containing CMIP6 yearly files that define the target native
-        grid.
+    dataset_to_regrid_root : str or pathlib.Path
+        Directory containing yearly files of the dataset to regrid,
+        named ``samples_<year>.nc``.
+    reference_grid_dataset_root : str or pathlib.Path
+        Directory containing yearly files of the dataset that defines
+        the reference spatial grid.
     variable_name : str
         Name of the climate variable to preprocess.
     output_dir : str or pathlib.Path
-        Directory in which the precomputed ERA5-on-CMIP6 file is written.
+        Directory in which the precomputed regridded dataset file
+        is written.
     logger : Logger
         Logger used to report progress, retries, and output paths.
 
     Returns
     -------
     bool
-        ``True`` if the original ERA5 latitude coordinate is descending,
-        otherwise ``False``.
+        ``True`` if the original latitude coordinate of the dataset
+        to regrid is descending, otherwise ``False``.
     """
 
-    # Build the ERA5 and CMIP6 input paths for the current year
-    era5_path = build_path(era5_root, year)
-    cmip6_path = build_path(cmip6_root, year)
+    # Build the input paths for both datasets for the current year
+    dataset_to_regrid_path = build_path(
+        dataset_to_regrid_root,
+        year,
+    )
 
-    # ClimateDataset loads both sources and performs the ERA5-to-CMIP6 resizing
+    reference_grid_dataset_path = build_path(
+        reference_grid_dataset_root,
+        year,
+    )
+
+    # ClimateDataset loads both datasets and performs the regridding
+    # onto the reference spatial grid
     dataset = ClimateDataset(
-        era5_path=era5_path,
-        cmip6_path=cmip6_path,
+        era5_path=dataset_to_regrid_path,
+        cmip_path=reference_grid_dataset_path,
         variable_name=variable_name,
         logger=logger,
     )
 
     (
-        era5_on_cmip6,
-        _cmip6_native,
+        regridded_dataset,
+        _reference_grid_dataset,
         latitude_descending,
     ) = dataset.prepare_dataset()
 
-    era5_on_cmip6 = era5_on_cmip6.astype(
+    regridded_dataset = regridded_dataset.astype(
         np.float32,
     ).load()
 
     dataset.close()
 
-    era5_on_cmip6 = era5_on_cmip6.transpose(
+    regridded_dataset = regridded_dataset.transpose(
         "time",
         "latitude",
         "longitude",
@@ -197,13 +209,15 @@ def process_year(
         exist_ok=True,
     )
 
-    # Write one precomputed ERA5-on-CMIP6 file per year
+    # Write one precomputed regridded dataset file per year
     output_file = output_path / f"samples_{year}.nc"
 
-    logger.info(f"Writing precomputed ERA5-on-CMIP6 file:\n{output_file}")
+    logger.info(f"Writing precomputed regridded dataset file:\n{output_file}")
 
     # Store the DataArray as a one-variable xarray Dataset
-    output_dataset = era5_on_cmip6.to_dataset(name=variable_name)
+    output_dataset = regridded_dataset.to_dataset(
+        name=variable_name,
+    )
 
     # Compressed float32 storage to reduce disk usage
     encoding = {
@@ -222,27 +236,30 @@ def process_year(
     output_dataset.close()
 
     # Release large in-memory arrays before processing the next year
-    del era5_on_cmip6
+    del regridded_dataset
     del output_dataset
 
     gc.collect()
 
-    # Keep the original ERA5 latitude orientation in metadata
+    # Keep the original latitude orientation of the dataset to regrid
+    # in metadata
     return bool(latitude_descending)
 
 
 def main():
     """
-    Run ERA5-on-CMIP6 preprocessing for the requested year range.
+    Run dataset regridding preprocessing for the requested year range.
 
     The function parses command-line arguments, preprocesses every year,
-    verifies that ERA5 latitude orientation remains consistent across years,
-    and writes a ``metadata.json`` file describing the generated dataset.
+    verifies that the latitude orientation of the dataset to regrid
+    remains consistent across years, and writes a ``metadata.json``
+    file describing the generated dataset.
 
     Raises
     ------
     ValueError
-        If the ERA5 latitude ordering changes between processed years.
+        If the latitude ordering of the dataset to regrid changes
+        between processed years.
     """
 
     args = parse_args()
@@ -250,11 +267,13 @@ def main():
     logger = Logger()
 
     logger.info(
-        "Precomputing ERA5-on-CMIP6 grid for years "
-        f"{args.start_year}-{args.end_year}, variable {args.variable}"
+        "Precomputing dataset regridded onto the reference grid "
+        f"for years {args.start_year}-{args.end_year}, "
+        f"variable {args.variable}"
     )
 
-    # Track the ERA5 latitude orientation detected during the first year
+    # Track the latitude orientation of the dataset to regrid
+    # detected during the first year
     latitude_descending = None
 
     # Process and save each year independently to limit memory usage
@@ -263,8 +282,8 @@ def main():
 
         current_latitude_descending = process_year(
             year=year,
-            era5_root=args.era5_root,
-            cmip6_root=args.cmip6_root,
+            dataset_to_regrid_root=args.dataset_to_regrid_root,
+            reference_grid_dataset_root=args.reference_grid_dataset_root,
             variable_name=args.variable,
             output_dir=args.output_dir,
             logger=logger,
@@ -275,18 +294,18 @@ def main():
             latitude_descending = current_latitude_descending
         elif latitude_descending != current_latitude_descending:
             raise ValueError(
-                "ERA5 latitude ordering changed between years "
-                f"(mismatch detected at year {year}). "
+                "Latitude ordering of the dataset to regrid changed "
+                f"between years (mismatch detected at year {year}). "
                 "This would make years inconsistent to use together."
             )
 
-    # Record the preprocessing configuration needed by main.py when it loads
-    # the precomputed ERA5 files
+    # Record the preprocessing configuration needed by main.py when it
+    # loads the precomputed regridded dataset files
     metadata = {
         "variable_name": args.variable,
         "latitude_descending": latitude_descending,
-        "source_era5_root": args.era5_root,
-        "source_cmip6_root": args.cmip6_root,
+        "dataset_to_regrid_root": args.dataset_to_regrid_root,
+        "reference_grid_dataset_root": args.reference_grid_dataset_root,
         "start_year": args.start_year,
         "end_year": args.end_year,
     }

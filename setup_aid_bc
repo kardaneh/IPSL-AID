@@ -48,21 +48,21 @@ ot_normalization="True"
 # 3. Input paths
 # ======================
 
-era5_on_cmip6_root=(
+era5_on_cmip_root=(
     "VAR_2T=/leonardo_work/EUHPC_D36_053/kkingston/data/data_bias_correction/ERA5_on_CMIP6/data_6hourly_t2m"
     "VAR_10U=/leonardo_work/EUHPC_D36_053/kkingston/data/data_bias_correction/ERA5_on_CMIP6/data_6hourly_u10"
     "VAR_10V=/leonardo_work/EUHPC_D36_053/kkingston/data/data_bias_correction/ERA5_on_CMIP6/data_6hourly_v10"
     "VAR_TP=/leonardo_work/EUHPC_D36_053/kkingston/data/data_bias_correction/ERA5_on_CMIP6/data_6hourly_tp_3hmean"
 )
 
-cmip6_train_root=(
+cmip_train_root=(
     "VAR_2T=/leonardo_work/EUHPC_D36_053/kkingston/data/data_bias_correction/CMIP6_historical/data_6hourly_tas"
     "VAR_10U=/leonardo_work/EUHPC_D36_053/kkingston/data/data_bias_correction/CMIP6_historical/data_6hourly_uas"
     "VAR_10V=/leonardo_work/EUHPC_D36_053/kkingston/data/data_bias_correction/CMIP6_historical/data_6hourly_vas"
     "VAR_TP=/leonardo_work/EUHPC_D36_053/kkingston/data/data_bias_correction/CMIP6_historical/data_6hourly_pr"
 )
 
-cmip6_apply_root=(
+cmip_apply_root=(
     "VAR_2T=/leonardo_work/EUHPC_D36_053/kkingston/data/data_bias_correction/CMIP6_futur/data_6hourly_tas"
     "VAR_10U=/leonardo_work/EUHPC_D36_053/kkingston/data/data_bias_correction/CMIP6_futur/data_6hourly_uas"
     "VAR_10V=/leonardo_work/EUHPC_D36_053/kkingston/data/data_bias_correction/CMIP6_futur/data_6hourly_vas"

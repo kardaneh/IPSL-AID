@@ -35,7 +35,7 @@ def parse_args():
 
     parser = argparse.ArgumentParser(
         description=(
-            "Bias correction on the native CMIP6 grid. "
+            "Bias correction on the native CMIP grid. "
             "QM accepts exactly one climate variable; "
             "OT accepts one or several variables jointly."
         )
@@ -107,32 +107,32 @@ def parse_args():
         metavar="VARIABLE=PATH",
         help=(
             "Raw ERA5 roots written as VARIABLE=PATH. Provide this or "
-            "--era5_on_cmip6_root, but not both."
+            "--era5_on_cmip_root, but not both."
         ),
     )
 
     parser.add_argument(
-        "--era5_on_cmip6_root",
+        "--era5_on_cmip_root",
         nargs="+",
         default=None,
         metavar="VARIABLE=PATH",
-        help=("Precomputed ERA5-on-CMIP6 roots written as VARIABLE=PATH."),
+        help=("Precomputed ERA5-on-CMIP roots written as VARIABLE=PATH."),
     )
 
     parser.add_argument(
-        "--cmip6_train_root",
+        "--cmip_train_root",
         nargs="+",
         required=True,
         metavar="VARIABLE=PATH",
-        help=("Historical CMIP6 roots written as VARIABLE=PATH."),
+        help=("Historical CMIP roots written as VARIABLE=PATH."),
     )
 
     parser.add_argument(
-        "--cmip6_apply_root",
+        "--cmip_apply_root",
         nargs="+",
         required=True,
         metavar="VARIABLE=PATH",
-        help=("CMIP6 application roots written as VARIABLE=PATH."),
+        help=("CMIP application roots written as VARIABLE=PATH."),
     )
 
     parser.add_argument(
@@ -328,9 +328,9 @@ def validate_args(args):
     if args.ot_batch_size <= 0:
         raise ValueError("ot_batch_size must be positive.")
 
-    if (args.era5_root is None) == (args.era5_on_cmip6_root is None):
+    if (args.era5_root is None) == (args.era5_on_cmip_root is None):
         raise ValueError(
-            "Provide exactly one of --era5_root or " "--era5_on_cmip6_root."
+            "Provide exactly one of --era5_root or " "--era5_on_cmip_root."
         )
 
 
@@ -499,7 +499,7 @@ def prepare_dataarray(data):
 
 
 def resolve_precomputed_variable_root(
-    era5_on_cmip6_root,
+    era5_on_cmip_root,
     variable_name,
 ):
     """
@@ -511,8 +511,8 @@ def resolve_precomputed_variable_root(
 
     Parameters
     ----------
-    era5_on_cmip6_root : str or pathlib.Path
-        Common root or parent directory of precomputed ERA5-on-CMIP6 data.
+    era5_on_cmip_root : str or pathlib.Path
+        Common root or parent directory of precomputed ERA5-on-CMIP data.
     variable_name : str
         Climate variable whose directory is required.
 
@@ -521,7 +521,7 @@ def resolve_precomputed_variable_root(
     pathlib.Path
         Directory containing the variable metadata and yearly files.
     """
-    root = Path(era5_on_cmip6_root)
+    root = Path(era5_on_cmip_root)
     variable_root = root / variable_name
 
     if (variable_root / "metadata.json").exists():
@@ -531,16 +531,16 @@ def resolve_precomputed_variable_root(
 
 
 def load_precomputed_metadata(
-    era5_on_cmip6_root,
+    era5_on_cmip_root,
     variable_name,
     logger,
 ):
     """
-    Load and validate metadata for precomputed ERA5-on-CMIP6 data.
+    Load and validate metadata for precomputed ERA5-on-CMIP data.
 
     Parameters
     ----------
-    era5_on_cmip6_root : str or pathlib.Path
+    era5_on_cmip_root : str or pathlib.Path
         Common root or parent directory of precomputed ERA5 data.
     variable_name : str
         Requested climate variable.
@@ -562,7 +562,7 @@ def load_precomputed_metadata(
         If the metadata variable name conflicts with variable_name.
     """
     variable_root = resolve_precomputed_variable_root(
-        era5_on_cmip6_root,
+        era5_on_cmip_root,
         variable_name,
     )
 
@@ -571,7 +571,7 @@ def load_precomputed_metadata(
     if not metadata_path.exists():
         raise FileNotFoundError(
             f"metadata.json not found for variable '{variable_name}' "
-            f"under {era5_on_cmip6_root}."
+            f"under {era5_on_cmip_root}."
         )
 
     with open(metadata_path, encoding="utf-8") as handle:
@@ -626,17 +626,17 @@ def open_dataarray(path, variable_name):
 def load_training_variable(
     train_start,
     train_end,
-    cmip6_train_root,
+    cmip_train_root,
     variable_name,
     logger,
     era5_root=None,
-    era5_on_cmip6_root=None,
+    era5_on_cmip_root=None,
 ):
     """
-    Load one training variable from ERA5 and historical CMIP6 files.
+    Load one training variable from ERA5 and historical CMIP files.
 
     ERA5 data can either be loaded from raw files and prepared onto the
-    CMIP6 grid, or loaded from previously prepared ERA5-on-CMIP6 files.
+    CMIP grid, or loaded from previously prepared ERA5-on-CMIP files.
 
     Parameters
     ----------
@@ -644,23 +644,23 @@ def load_training_variable(
         First training year.
     train_end : int
         Last training year, inclusive.
-    cmip6_train_root : str or pathlib.Path
-        Directory containing historical CMIP6 yearly files.
+    cmip_train_root : str or pathlib.Path
+        Directory containing historical CMIP yearly files.
     variable_name : str
         Climate variable to load.
     logger : Logger
         Logger used to report progress.
     era5_root : str or pathlib.Path or None, optional
         Directory containing raw ERA5 yearly files.
-    era5_on_cmip6_root : str or pathlib.Path or None, optional
-        Directory containing precomputed ERA5-on-CMIP6 fields.
+    era5_on_cmip_root : str or pathlib.Path or None, optional
+        Directory containing precomputed ERA5-on-CMIP fields.
 
     Returns
     -------
     reference_train : xarray.DataArray
-        Concatenated ERA5 training data on the CMIP6 grid.
+        Concatenated ERA5 training data on the CMIP grid.
     biased_train : xarray.DataArray
-        Concatenated historical CMIP6 training data.
+        Concatenated historical CMIP training data.
     latitude_descending : bool
         Whether latitude is ordered north to south.
 
@@ -673,17 +673,17 @@ def load_training_variable(
         If no training year is loaded.
     """
     # Exactly one ERA5 input mode must be selected:
-    # raw ERA5 files or precomputed ERA5-on-CMIP6 files.
-    if (era5_root is None) == (era5_on_cmip6_root is None):
-        raise ValueError("Provide exactly one of era5_root or era5_on_cmip6_root.")
+    # raw ERA5 files or precomputed ERA5-on-CMIP files.
+    if (era5_root is None) == (era5_on_cmip_root is None):
+        raise ValueError("Provide exactly one of era5_root or era5_on_cmip_root.")
 
-    use_precomputed = era5_on_cmip6_root is not None
+    use_precomputed = era5_on_cmip_root is not None
 
     # Precomputed ERA5 files already contain the latitude orientation
-    # required to match the CMIP6 grid.
+    # required to match the CMIP grid.
     if use_precomputed:
         metadata, variable_root = load_precomputed_metadata(
-            era5_on_cmip6_root,
+            era5_on_cmip_root,
             variable_name,
             logger,
         )
@@ -692,7 +692,7 @@ def load_training_variable(
         variable_root = None
         latitude_descending = None
 
-    # Accumulate yearly ERA5 and CMIP6 fields before concatenating them
+    # Accumulate yearly ERA5 and CMIP fields before concatenating them
     # along the time dimension.
     reference_years = []
     biased_years = []
@@ -702,7 +702,7 @@ def load_training_variable(
     biased_grid = None
 
     for year in range(train_start, train_end + 1):
-        cmip6_path = build_path(cmip6_train_root, year)
+        cmip_path = build_path(cmip_train_root, year)
 
         if use_precomputed:
             logger.info(
@@ -711,7 +711,7 @@ def load_training_variable(
 
             era5_path = build_path(variable_root, year)
 
-            # ERA5 is already prepared on the CMIP6 grid
+            # ERA5 is already prepared on the CMIP grid
             reference_year = prepare_dataarray(
                 open_dataarray(
                     era5_path,
@@ -720,12 +720,12 @@ def load_training_variable(
             )
 
             climate_dataset = ClimateDataset(
-                cmip6_path=cmip6_path,
+                cmip_path=cmip_path,
                 variable_name=variable_name,
                 logger=logger,
             )
 
-            # Prepare CMIP6 using the latitude orientation stored
+            # Prepare CMIP using the latitude orientation stored
             # in the precomputed ERA5 metadata.
             biased_year = prepare_dataarray(
                 climate_dataset.prepare_dataset(
@@ -740,12 +740,12 @@ def load_training_variable(
 
             climate_dataset = ClimateDataset(
                 era5_path=era5_path,
-                cmip6_path=cmip6_path,
+                cmip_path=cmip_path,
                 variable_name=variable_name,
                 logger=logger,
             )
 
-            # Raw ERA5 must be prepared and aligned with the native CMIP6 grid.
+            # Raw ERA5 must be prepared and aligned with the native CMIP grid.
             (
                 reference_year,
                 biased_year,
@@ -764,7 +764,7 @@ def load_training_variable(
 
         climate_dataset.close()
 
-        # ERA5 and CMIP6 must share exactly the same spatial grid
+        # ERA5 and CMIP must share exactly the same spatial grid
         # before they can be used for bias correction.
         check_same_spatial_grid(
             reference_year,
@@ -931,8 +931,8 @@ def load_training_data(
     train_start,
     train_end,
     era5_roots,
-    era5_on_cmip6_roots,
-    cmip6_train_roots,
+    era5_on_cmip_roots,
+    cmip_train_roots,
     variable_names,
     logger,
 ):
@@ -948,11 +948,11 @@ def load_training_data(
     era5_roots : dict of str to str or None
         Raw ERA5 directory for each variable, or None when precomputed ERA5 data
         are used.
-    era5_on_cmip6_roots : dict of str to str or None
-        Precomputed ERA5-on-CMIP6 directory for each variable, or None when raw
+    era5_on_cmip_roots : dict of str to str or None
+        Precomputed ERA5-on-CMIP directory for each variable, or None when raw
         ERA5 data are used.
-    cmip6_train_roots : dict of str to str
-        Historical CMIP6 directory for each variable.
+    cmip_train_roots : dict of str to str
+        Historical CMIP directory for each variable.
     variable_names : sequence of str
         Ordered climate variables to load.
     logger : Logger
@@ -961,9 +961,9 @@ def load_training_data(
     Returns
     -------
     reference_train : xarray.Dataset
-        ERA5 training variables on the CMIP6 grid.
+        ERA5 training variables on the CMIP grid.
     biased_train : xarray.Dataset
-        Historical CMIP6 training variables.
+        Historical CMIP training variables.
     latitude_descending : bool
         Common latitude orientation used by all variables.
 
@@ -979,15 +979,15 @@ def load_training_data(
     common_latitude_descending = None
 
     for variable_name in variable_names:
-        cmip6_train_root = cmip6_train_roots[variable_name]
+        cmip_train_root = cmip_train_roots[variable_name]
 
         # Select the raw ERA5 root when raw inputs are used.
         era5_root = era5_roots[variable_name] if era5_roots is not None else None
 
-        # Select the precomputed ERA5-on-CMIP6 root when available.
-        era5_on_cmip6_root = (
-            era5_on_cmip6_roots[variable_name]
-            if era5_on_cmip6_roots is not None
+        # Select the precomputed ERA5-on-CMIP root when available.
+        era5_on_cmip_root = (
+            era5_on_cmip_roots[variable_name]
+            if era5_on_cmip_roots is not None
             else None
         )
 
@@ -999,11 +999,11 @@ def load_training_data(
         ) = load_training_variable(
             train_start=train_start,
             train_end=train_end,
-            cmip6_train_root=cmip6_train_root,
+            cmip_train_root=cmip_train_root,
             variable_name=variable_name,
             logger=logger,
             era5_root=era5_root,
-            era5_on_cmip6_root=era5_on_cmip6_root,
+            era5_on_cmip_root=era5_on_cmip_root,
         )
 
         # All variables must use the same latitude orientation.
@@ -1022,14 +1022,14 @@ def load_training_data(
         label="ERA5 training data",
     )
 
-    # Merge all CMIP6 variables into one aligned training dataset.
+    # Merge all CMIP variables into one aligned training dataset.
     biased_train = assemble_variable_dataset(
         biased_variables,
         variable_names,
-        label="CMIP6 training data",
+        label="CMIP training data",
     )
 
-    # ERA5 and CMIP6 must share the same spatial grid before fitting.
+    # ERA5 and CMIP must share the same spatial grid before fitting.
     check_same_spatial_grid(
         reference_train[variable_names[0]],
         biased_train[variable_names[0]],
@@ -1039,7 +1039,7 @@ def load_training_data(
         "Training data ready:\n"
         f"Variables: {variable_names}\n"
         f"ERA5 sizes:  {dict(reference_train.sizes)}\n"
-        f"CMIP6 sizes: {dict(biased_train.sizes)}"
+        f"CMIP sizes: {dict(biased_train.sizes)}"
     )
 
     return (
@@ -1052,14 +1052,14 @@ def load_training_data(
 def load_application_data(
     year,
     era5_roots,
-    era5_on_cmip6_roots,
-    cmip6_apply_roots,
+    era5_on_cmip_roots,
+    cmip_apply_roots,
     variable_names,
     latitude_descending,
     logger,
 ):
     """
-    Load and assemble ERA5 reference and CMIP6 data for one application year.
+    Load and assemble ERA5 reference and CMIP data for one application year.
 
     Parameters
     ----------
@@ -1067,10 +1067,10 @@ def load_application_data(
         Application year to load.
     era5_roots : dict of str to str or None
         Raw ERA5 directory for each variable.
-    era5_on_cmip6_roots : dict of str to str or None
-        Precomputed ERA5-on-CMIP6 directory for each variable.
-    cmip6_apply_roots : dict of str to str
-        CMIP6 application directory for each variable.
+    era5_on_cmip_roots : dict of str to str or None
+        Precomputed ERA5-on-CMIP directory for each variable.
+    cmip_apply_roots : dict of str to str
+        CMIP application directory for each variable.
     variable_names : sequence of str
         Ordered climate variables to load.
     latitude_descending : bool
@@ -1081,22 +1081,22 @@ def load_application_data(
     Returns
     -------
     reference_apply : xarray.Dataset
-        ERA5 reference data on the CMIP6 grid.
+        ERA5 reference data on the CMIP grid.
     biased_apply : xarray.Dataset
-        Raw CMIP6 application data.
+        Raw CMIP application data.
     """
     reference_variables = {}
     biased_variables = {}
 
     for variable_name in variable_names:
-        cmip6_path = build_path(
-            cmip6_apply_roots[variable_name],
+        cmip_path = build_path(
+            cmip_apply_roots[variable_name],
             year,
         )
 
-        if era5_on_cmip6_roots is not None:
+        if era5_on_cmip_roots is not None:
             variable_root = resolve_precomputed_variable_root(
-                era5_on_cmip6_roots[variable_name],
+                era5_on_cmip_roots[variable_name],
                 variable_name,
             )
 
@@ -1113,7 +1113,7 @@ def load_application_data(
             )
 
             climate_dataset = ClimateDataset(
-                cmip6_path=cmip6_path,
+                cmip_path=cmip_path,
                 variable_name=variable_name,
                 logger=logger,
             )
@@ -1135,7 +1135,7 @@ def load_application_data(
 
             climate_dataset = ClimateDataset(
                 era5_path=era5_path,
-                cmip6_path=cmip6_path,
+                cmip_path=cmip_path,
                 variable_name=variable_name,
                 logger=logger,
             )
@@ -1175,7 +1175,7 @@ def load_application_data(
     biased_apply = assemble_variable_dataset(
         biased_variables,
         variable_names,
-        label=f"CMIP6 application year {year}",
+        label=f"CMIP application year {year}",
     )
 
     check_same_spatial_grid(
@@ -1187,7 +1187,7 @@ def load_application_data(
         reference_apply["time"].values,
         biased_apply["time"].values,
     ):
-        raise ValueError(f"ERA5 and CMIP6 time coordinates differ for year {year}.")
+        raise ValueError(f"ERA5 and CMIP time coordinates differ for year {year}.")
 
     return reference_apply, biased_apply
 
@@ -1377,9 +1377,9 @@ def fit_bias_corrector(
     Parameters
     ----------
     reference_train : xarray.Dataset
-        ERA5 training data on the CMIP6 grid.
+        ERA5 training data on the CMIP grid.
     biased_train : xarray.Dataset
-        Historical CMIP6 training data.
+        Historical CMIP training data.
     variable_names : sequence of str
         Ordered variables used to construct the feature matrices.
     corrector : BiasCorrector
@@ -1395,7 +1395,7 @@ def fit_bias_corrector(
     Raises
     ------
     ValueError
-        If ERA5 and CMIP6 spatial or feature dimensions are inconsistent.
+        If ERA5 and CMIP spatial or feature dimensions are inconsistent.
     """
     reference_2d, reference_metadata = flatten_dataset(
         reference_train,
@@ -1412,11 +1412,11 @@ def fit_bias_corrector(
         or reference_metadata["number_longitudes"]
         != biased_metadata["number_longitudes"]
     ):
-        raise ValueError("ERA5 and CMIP6 spatial dimensions differ.")
+        raise ValueError("ERA5 and CMIP spatial dimensions differ.")
 
     if reference_2d.shape[1] != biased_2d.shape[1]:
         raise ValueError(
-            "ERA5 and CMIP6 feature dimensions differ: "
+            "ERA5 and CMIP feature dimensions differ: "
             f"{reference_2d.shape[1]} != {biased_2d.shape[1]}."
         )
 
@@ -1466,7 +1466,7 @@ def fit_bias_correctors_by_month(
     reference_train : xarray.Dataset
         ERA5 training data covering all training years.
     biased_train : xarray.Dataset
-        Historical CMIP6 training data covering all training years.
+        Historical CMIP training data covering all training years.
     variable_names : sequence of str
         Ordered variables used during fitting.
     method : {'qm', 'ot'}
@@ -1484,7 +1484,7 @@ def fit_bias_correctors_by_month(
     Raises
     ------
     RuntimeError
-        If ERA5 or CMIP6 contains no training samples for a calendar month.
+        If ERA5 or CMIP contains no training samples for a calendar month.
     """
     correctors = {}
 
@@ -1505,7 +1505,7 @@ def fit_bias_correctors_by_month(
             raise RuntimeError(f"No ERA5 samples found for month {month:02d}.")
 
         if biased_month.sizes["time"] == 0:
-            raise RuntimeError(f"No CMIP6 samples found for month {month:02d}.")
+            raise RuntimeError(f"No CMIP samples found for month {month:02d}.")
 
         corrector = create_bias_corrector(
             method=method,
@@ -1541,7 +1541,7 @@ def apply_bias_corrector(
     Parameters
     ----------
     biased_apply : xarray.Dataset
-        CMIP6 data to correct.
+        CMIP data to correct.
     variable_names : sequence of str
         Ordered variables used during fitting and application.
     corrector : BiasCorrector
@@ -1552,7 +1552,7 @@ def apply_bias_corrector(
     Returns
     -------
     xarray.Dataset
-        Corrected climate variables on the original CMIP6 grid.
+        Corrected climate variables on the original CMIP grid.
 
     Raises
     ------
@@ -1600,7 +1600,7 @@ def apply_bias_corrector_by_month(
     Parameters
     ----------
     biased_apply : xarray.Dataset
-        CMIP6 data for one application year.
+        CMIP data for one application year.
     variable_names : sequence of str
         Ordered variables used during fitting and application.
     correctors_by_month : dict of int to BiasCorrector
@@ -1728,7 +1728,7 @@ def save_corrected_year(
 
 def main():
     """
-    Run the complete CMIP6 bias-correction workflow.
+    Run the complete CMIP bias-correction workflow.
 
     The workflow validates arguments, loads and aligns training variables, fits
     one global or monthly QM/OT corrector, applies the fitted correction to each
@@ -1745,28 +1745,28 @@ def main():
         args.era5_root,
         "--era5_root",
     )
-    era5_on_cmip6_roots = parse_variable_paths(
-        args.era5_on_cmip6_root,
-        "--era5_on_cmip6_root",
+    era5_on_cmip_roots = parse_variable_paths(
+        args.era5_on_cmip_root,
+        "--era5_on_cmip_root",
     )
-    cmip6_train_roots = parse_variable_paths(
-        args.cmip6_train_root,
-        "--cmip6_train_root",
+    cmip_train_roots = parse_variable_paths(
+        args.cmip_train_root,
+        "--cmip_train_root",
     )
-    cmip6_apply_roots = parse_variable_paths(
-        args.cmip6_apply_root,
-        "--cmip6_apply_root",
+    cmip_apply_roots = parse_variable_paths(
+        args.cmip_apply_root,
+        "--cmip_apply_root",
     )
     output_dirs = parse_variable_paths(
         args.output_dir,
         "--output_dir",
     )
 
-    if era5_on_cmip6_roots is not None:
+    if era5_on_cmip_roots is not None:
         validate_variable_paths(
             variable_names,
-            era5_on_cmip6_roots,
-            "--era5_on_cmip6_root",
+            era5_on_cmip_roots,
+            "--era5_on_cmip_root",
         )
     else:
         validate_variable_paths(
@@ -1777,13 +1777,13 @@ def main():
 
     validate_variable_paths(
         variable_names,
-        cmip6_train_roots,
-        "--cmip6_train_root",
+        cmip_train_roots,
+        "--cmip_train_root",
     )
     validate_variable_paths(
         variable_names,
-        cmip6_apply_roots,
-        "--cmip6_apply_root",
+        cmip_apply_roots,
+        "--cmip_apply_root",
     )
     validate_variable_paths(
         variable_names,
@@ -1824,8 +1824,8 @@ def main():
         train_start=args.train_start,
         train_end=args.train_end,
         era5_roots=era5_roots,
-        era5_on_cmip6_roots=era5_on_cmip6_roots,
-        cmip6_train_roots=cmip6_train_roots,
+        era5_on_cmip_roots=era5_on_cmip_roots,
+        cmip_train_roots=cmip_train_roots,
         variable_names=variable_names,
         logger=logger,
     )
@@ -1861,13 +1861,13 @@ def main():
         args.apply_start,
         args.apply_end + 1,
     ):
-        logger.info(f"Correcting CMIP6 year {year}")
+        logger.info(f"Correcting CMIP year {year}")
 
         reference_apply, biased_apply = load_application_data(
             year=year,
             era5_roots=era5_roots,
-            era5_on_cmip6_roots=era5_on_cmip6_roots,
-            cmip6_apply_roots=cmip6_apply_roots,
+            era5_on_cmip_roots=era5_on_cmip_roots,
+            cmip_apply_roots=cmip_apply_roots,
             variable_names=variable_names,
             latitude_descending=latitude_descending,
             logger=logger,
@@ -1912,7 +1912,7 @@ def main():
         del corrected
         gc.collect()
 
-    logger.success("Full-grid CMIP6 bias correction completed")
+    logger.success("Full-grid CMIP bias correction completed")
 
 
 if __name__ == "__main__":

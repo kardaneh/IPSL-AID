@@ -319,9 +319,9 @@ python -m AID_BC.main \\
     --apply_start "$apply_start" \\
     --apply_end "$apply_end" \\
     --variables ${variables[@]} \\
-    --era5_on_cmip6_root ${era5_on_cmip6_root[@]} \\
-    --cmip6_train_root ${cmip6_train_root[@]} \\
-    --cmip6_apply_root ${cmip6_apply_root[@]} \\
+    --era5_on_cmip_root ${era5_on_cmip_root[@]} \\
+    --cmip_train_root ${cmip_train_root[@]} \\
+    --cmip_apply_root ${cmip_apply_root[@]} \\
     --output_dir ${output_dir[@]} \\
     --ot_epsilon "$ot_epsilon" \\
     --ot_num_iterations "$ot_num_iterations" \\

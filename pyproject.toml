@@ -9,7 +9,7 @@ requires-python = ">=3.11,<3.14"
 license = { file = "LICENSE" }
 description = "IPSL-AID: AI Diffusion Models for Climate Downscaling"
 authors = [{ name = "Kazem Ardaneh", email = "kardaneh@ipsl.fr" }]
-readme = "README.rst"
+readme = "README.md"
 
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -83,7 +83,7 @@ include = [
     "src/IPSL_AID/**/*",
     "src/AID_BC/**/*",
     "LICENSE",
-    "README.rst",
+    "README.md",
 ]
 
 #[tool.setuptools.dynamic]

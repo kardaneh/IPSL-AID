@@ -1,5 +1,5 @@
-Bias Correction
-===============
+Bias Correction Models
+======================
 
 AID-BC provides two bias-correction methods to reduce systematic distributional
 differences between CMIP6 climate model outputs and ERA5 reference data:

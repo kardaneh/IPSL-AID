@@ -1,10 +1,10 @@
 IPSL-AID
 ========
 
-**IPSL-AID** is a high-performance research framework for **climate data downscaling**
+**IPSL-AID** is a high-performance research framework for **climate data downscaling full workflow**
 based on **diffusion models**, and **UNet-based neural networks**, designed for **GPU clusters and HPC systems**.
 
-The framework supports **global training**, **regional or global inference**, and
+The framework supports **global**, **regional**, or **multi-regional training**, **regional or global inference**, and
 multiple **diffusion formulations** and **UNet-based architectures**, with a strong
 emphasis on **reproducibility, comprehensive testing, and configurability**.
 
@@ -58,7 +58,6 @@ emphasis on **reproducibility, comprehensive testing, and configurability**.
    atmosphere_variable
    sea_surface_temperature
    aid_bc
-   ipsl_aid
 
 .. toctree::
    :maxdepth: 2

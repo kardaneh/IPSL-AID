@@ -1,5 +1,5 @@
-Bias-correction (AID-BC)
-========================
+Bias-correction
+===============
 
 Overview
 --------

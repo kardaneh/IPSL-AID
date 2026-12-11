@@ -13,21 +13,30 @@ Prerequisites
 Quick Install
 -------------
 
-1. Clone the repository:
+1. Install ``uv`` (via pip or curl):
+
+.. code-block:: bash
+
+   pip install uv
+   # or (Linux/macOS)
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+
+2. Clone the repository:
 
 .. code-block:: bash
 
    git clone https://github.com/kardaneh/IPSL-AID.git
    cd IPSL-AID
 
-2. Create and activate a virtual environment:
+3. Create and activate a virtual environment:
 
 .. code-block:: bash
 
    uv venv --python=python3.11
    source .venv/bin/activate
 
-3. Install the package in development mode:
+4. Install the package in development mode:
 
 .. code-block:: bash
 
@@ -76,7 +85,7 @@ After installation, verify that the package is correctly installed:
 HPC Configuration
 -----------------
 
-On HPC systems (like Leonardo), additional configuration may be necessary:
+On HPC systems, additional configuration may be necessary:
 
 1. **Load CUDA modules** (if not automatically loaded):
 
@@ -178,7 +187,7 @@ Troubleshooting
 
 **Solution**: Check PyTorch installation:
 ``python -c "import torch; print(torch.cuda.is_available())"``
-If False, reinstall PyTorch with CUDA support.
+If False, reinstall PyTorch version which is compatible with the installed CUDA.
 
 **Issue**: Import errors
 

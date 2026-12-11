@@ -96,7 +96,13 @@ and are passed to the Python training script.
      - Enable debug mode for reduced logging and testing (default: False)
    * - ``--run_type``
      - str
-     - Run mode: ``train``, ``resume_train``, ``inference``, or ``inference_regional`` (default: train)
+     - Run mode: ``train``, ``resume_train``, ``train_regional``, ``inference``, or ``inference_regional`` (default: train)
+   * - ``--region_center``
+     - float list (2 per region)
+     - [latitude, longitude] center for regional training/inference (one pair per region)
+   * - ``--region_size``
+     - int list (2 per region)
+     - [lat_size, lon_size] in grid points for regional training/inference (one pair per region)
    * - ``--region``
      - str
      - Geographic region: ``us``, ``europe``, or ``asia`` (for regional inference)
@@ -112,6 +118,18 @@ and are passed to the Python training script.
    * - ``--per_var_datadir``
      - list
      - Per-variable dataset paths using ``VAR.fine=PATH`` and optional ``VAR.coarse=PATH`` pairs
+   * - ``--region_datadirs``
+     - list
+     - Dataset directories for regional training, one per region (replaces ``--datadir``, which is then unused)
+   * - ``--region_constants_files``
+     - list
+     - NetCDF files with constant variables, one per region (replaces ``--constant_varnames_file``)
+   * - ``--global_coordinates_file``
+     - str
+     - NetCDF file with the global coordinates, used to place regional data on the global grid
+   * - ``--coarse_resolution_deg``
+     - float
+     - Coarse resolution in degrees used for down/up-sampling (script value: 1.0)
    * - ``--varnames_list``
      - list
      - Variable names to train on (default: VAR_2T VAR_10U VAR_10V)
@@ -208,6 +226,9 @@ and are passed to the Python training script.
    * - ``--margin``
      - int
      - Margin parameter for filtering (default: 8)
+   * - ``--overlap_ratio``
+     - float
+     - Overlap ratio between spatial blocks (script value: 0.0; 0.02 suggested during inference)
    * - **Output Configuration**
      - -
      -
@@ -241,6 +262,36 @@ and are passed to the Python training script.
    * - ``--out_channels``
      - int
      - Number of output channels (default: 3)
+   * - ``--model_channels``
+     - int
+     - Base number of channels (script value: 128)
+   * - ``--channel_mult``
+     - int list
+     - Channel multiplier per resolution level (script: ``1 2 3 4`` for ``adm``, ``1 2 2 2`` for ``ddpmpp``/``ncsnpp``)
+   * - ``--num_blocks``
+     - int
+     - Number of residual blocks per resolution (script value: 2)
+   * - ``--attn_resolutions``
+     - int list
+     - Resolutions at which attention is applied (script: ``32 16 8`` for ``adm``, ``30 15`` otherwise)
+   * - ``--dropout``
+     - float
+     - Dropout probability (script value: 0.10)
+   * - ``--embedding_type``
+     - str
+     - Noise embedding: ``positional`` or ``fourier`` (script: ``fourier`` for ``ncsnpp``)
+   * - ``--encoder_type``
+     - str
+     - Encoder type: ``standard`` or ``residual`` (script: ``residual`` for ``ncsnpp``)
+   * - ``--decoder_type``
+     - str
+     - Decoder type (script value: ``standard``)
+   * - ``--resample_filter``
+     - int list
+     - Resampling filter (script: ``1 1``; ``1 3 3 1`` for ``ncsnpp``)
+   * - ``--channel_mult_noise``
+     - int
+     - Channel multiplier for the noise embedding (script: 1; 2 for ``ncsnpp``)
    * - **Checkpoint Configuration**
      - -
      -
@@ -259,6 +310,12 @@ and are passed to the Python training script.
    * - ``--load_checkpoint_name``
      - str
      - Checkpoint file to load for resume/inference (default: model.pth.tar)
+   * - ``--pretrained_path``
+     - str
+     - Path to a pretrained model (optional)
+   * - ``--model_name``
+     - str
+     - Model name used to label the run (optional)
    * - **Regional Inference**
      - -
      -
@@ -268,7 +325,7 @@ and are passed to the Python training script.
    * - ``--region_size``
      - int list (2)
      - [lat_size, lon_size] in grid points for regional inference
-   * - **EDM Sampler Configuration**
+   * - **Sampler Configuration**
      - -
      - (for stochastic inference with ``inference_type=sampler``)
    * - ``--num_steps``
@@ -298,6 +355,30 @@ and are passed to the Python training script.
    * - ``--solver``
      - str
      - ODE solver: ``heun`` or ``euler`` (default: heun)
+   * - ``--discretization``
+     - str
+     - Time-step discretization: ``vp``, ``ve``, ``iddpm``, or ``edm``
+   * - ``--schedule``
+     - str
+     - Noise schedule: ``vp``, ``ve``, or ``linear``
+   * - ``--scaling``
+     - str
+     - Scaling: ``vp`` or ``none``
+   * - ``--epsilon_s``
+     - float
+     - Small-time offset for VP / IDDPM (script value: 1e-3)
+   * - ``--C_1``
+     - float
+     - IDDPM clip lower bound (script value: 0.001)
+   * - ``--C_2``
+     - float
+     - IDDPM schedule shape (script value: 0.008)
+   * - ``--M``
+     - int
+     - Number of IDDPM discretization intervals (script value: 1000)
+   * - ``--alpha``
+     - float
+     - Interpolation weight in the Heun second-order correction (script value: 1.0)
    * - **CRPS Evaluation**
      - -
      -

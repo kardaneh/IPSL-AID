@@ -311,7 +311,7 @@ cat >> "$sbatch_script" <<EOF
 
 echo ""
 
-python -m AID_BC.main \\
+aid-bc \\
     --method "$method" \\
     --split "$split" \\
     --train_start "$train_start" \\

@@ -63,7 +63,7 @@ dependencies = [
 
 [project.scripts]
 ipsl-aid = "IPSL_AID.main:main"
-AID_BC = "AID_BC.main:main"
+aid-bc = "AID_BC.main:main"
 
 [project.urls]
 Source = "https://github.com/kardaneh/IPSL-AID"
